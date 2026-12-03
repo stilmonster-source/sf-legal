@@ -25,6 +25,17 @@ li{margin:4px 0}.ok{color:#0a7a2f}.err{color:#b00020}
 <div class="box" id="result" hidden>
 <h2>2. Result</h2>
 <p id="msg"></p>
+<div id="panel" hidden>
+<h3>Account (user.info.basic, user.info.profile, user.info.stats)</h3>
+<p id="me"></p>
+<h3>Own videos (video.list)</h3>
+<ul id="vids"></ul>
+<h3>Publish (video.upload, video.publish)</h3>
+<p>Sends the studio's own test clip (<a href="sample.mp4">sample.mp4</a>) from this website to the connected account. Direct Post is sent with the most private visibility TikTok allows.</p>
+<button id="draft">Send as draft to TikTok inbox</button>
+<button id="post">Post with Direct Post (private)</button>
+<p id="out"></p>
+</div>
 </div>
 
 <p><a href="index.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></p>
@@ -33,28 +44,57 @@ li{margin:4px 0}.ok{color:#0a7a2f}.err{color:#b00020}
 (function(){
   var CLIENT_KEY="sbawbkmqzzpoid7lva";
   var REDIRECT="https://stilmonster-source.github.io/sf-legal/";
+  var WORKER="https://followlandia-poster.followlandia-studio.workers.dev";
   var SCOPES="user.info.basic,user.info.profile,user.info.stats,video.list,video.publish,video.upload";
+  var token=null;
+  function $(id){return document.getElementById(id)}
   function rnd(){var a=new Uint8Array(16);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return ("0"+x.toString(16)).slice(-2)}).join("")}
-  document.getElementById("btn").onclick=function(){
+  function api(path,extra){
+    var b=Object.assign({access_token:token},extra||{});
+    return fetch(WORKER+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json()});
+  }
+  $("btn").onclick=function(){
     var s=rnd();
     try{sessionStorage.setItem("tt_state",s)}catch(e){}
-    var u="https://www.tiktok.com/v2/auth/authorize/?client_key="+encodeURIComponent(CLIENT_KEY)
-      +"&scope="+encodeURIComponent(SCOPES)+"&response_type=code&redirect_uri="+encodeURIComponent(REDIRECT)
-      +"&state="+s;
-    location.href=u;
+    location.href="https://www.tiktok.com/v2/auth/authorize/?client_key="+encodeURIComponent(CLIENT_KEY)
+      +"&scope="+encodeURIComponent(SCOPES)+"&response_type=code&redirect_uri="+encodeURIComponent(REDIRECT)+"&state="+s;
   };
+  function show(){
+    api("/me").then(function(j){
+      var u=(j.data&&j.data.user)||{};
+      $("me").textContent=(u.display_name||"?")+" | followers: "+u.follower_count+" | following: "+u.following_count+" | likes: "+u.likes_count+" | videos: "+u.video_count+(u.bio_description?" | bio: "+u.bio_description:"");
+    });
+    api("/videos").then(function(j){
+      var l=(j.data&&j.data.videos)||[];var ul=$("vids");ul.textContent="";
+      if(!l.length){var li=document.createElement("li");li.textContent="No public videos yet.";ul.appendChild(li);}
+      l.forEach(function(v){var li=document.createElement("li");li.textContent=(v.title||"(no title)")+" ("+v.id+")";ul.appendChild(li);});
+    });
+  }
+  function send(kind){
+    $("out").textContent="Sending ...";
+    api(kind).then(function(j){
+      $("out").textContent=j.ok?("Sent. publish_id: "+j.publish_id+". Check the TikTok app ("+(kind==="/draft"?"inbox draft":"profile, private")+")."):("Not sent. Step: "+j.step+", status: "+j.status+(j.error&&j.error.message?", "+j.error.message:""));
+    }).catch(function(e){$("out").textContent="Request failed: "+e});
+  }
+  $("draft").onclick=function(){send("/draft")};
+  $("post").onclick=function(){send("/post")};
   var p=new URLSearchParams(location.search);
   if(p.has("code")||p.has("error")){
-    var r=document.getElementById("result"),m=document.getElementById("msg");
-    r.hidden=false;
+    var r=$("result"),m=$("msg");r.hidden=false;
     var saved=null;try{saved=sessionStorage.getItem("tt_state")}catch(e){}
+    var code=p.get("code"),granted=p.get("scopes");
+    history.replaceState(null,"",location.pathname);
     if(p.has("error")){m.className="err";m.textContent="TikTok returned: "+p.get("error")+(p.get("error_description")?" ("+p.get("error_description")+")":"");}
     else if(saved && p.get("state")!==saved){m.className="err";m.textContent="State mismatch. The request was not started from this page.";}
     else{
-      m.className="ok";
-      m.textContent="Authorized. Permissions granted: "+(p.get("scopes")||SCOPES)+". The one-time authorization code is exchanged for an access token on the studio's own server side and is never shown or stored on this page.";
+      m.className="ok";m.textContent="Authorized. Permissions granted: "+(granted||SCOPES)+". Exchanging the one-time code on the studio's server ...";
+      fetch(WORKER+"/exchange",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code})})
+        .then(function(x){return x.json()}).then(function(j){
+          if(!j.access_token){m.className="err";m.textContent="Token exchange failed: "+(j.error_description||j.error||"unknown");return;}
+          token=j.access_token;m.textContent="Connected. The access token is kept in memory only, is not displayed and is lost when this page is closed.";
+          $("panel").hidden=false;show();
+        }).catch(function(e){m.className="err";m.textContent="Server not reachable: "+e;});
     }
-    history.replaceState(null,"",location.pathname);
   }
 })();
 </script>
