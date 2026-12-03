@@ -16,7 +16,6 @@ li{margin:4px 0}.ok{color:#0a7a2f}.err{color:#b00020}
 <li><code>user.info.profile</code>: bio and verification status</li>
 <li><code>user.info.stats</code>: follower, following and like counts</li>
 <li><code>video.list</code>: the owner's own public videos</li>
-<li><code>video.publish</code>: post a finished video (Content Posting API, Direct Post)</li>
 <li><code>video.upload</code>: send a video as a draft to the owner's inbox</li>
 </ul>
 <button id="btn">Connect TikTok</button>
@@ -30,10 +29,10 @@ li{margin:4px 0}.ok{color:#0a7a2f}.err{color:#b00020}
 <p id="me"></p>
 <h3>Own videos (video.list)</h3>
 <ul id="vids"></ul>
-<h3>Publish (video.upload, video.publish)</h3>
-<p>Sends the studio's own test clip (<a href="sample.mp4">sample.mp4</a>) from this website to the connected account. Direct Post is sent with the most private visibility TikTok allows.</p>
+<h3>Publish (video.upload)</h3>
+<p>Sends the studio's own test clip (<a href="sample.mp4">sample.mp4</a>) from this website to the connected account.</p>
 <button id="draft">Send as draft to TikTok inbox</button>
-<button id="post">Post with Direct Post (private)</button>
+
 <p id="out"></p>
 </div>
 </div>
@@ -45,7 +44,7 @@ li{margin:4px 0}.ok{color:#0a7a2f}.err{color:#b00020}
   var CLIENT_KEY="sbawbkmqzzpoid7lva";
   var REDIRECT="https://stilmonster-source.github.io/sf-legal/";
   var WORKER="https://followlandia-poster.followlandia-studio.workers.dev";
-  var SCOPES="user.info.basic,user.info.profile,user.info.stats,video.list,video.publish,video.upload";
+  var SCOPES="user.info.basic,user.info.profile,user.info.stats,video.list,video.upload";
   var token=null;
   function $(id){return document.getElementById(id)}
   function rnd(){var a=new Uint8Array(16);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return ("0"+x.toString(16)).slice(-2)}).join("")}
@@ -77,7 +76,6 @@ li{margin:4px 0}.ok{color:#0a7a2f}.err{color:#b00020}
     }).catch(function(e){$("out").textContent="Request failed: "+e});
   }
   $("draft").onclick=function(){send("/draft")};
-  $("post").onclick=function(){send("/post")};
   var p=new URLSearchParams(location.search);
   if(p.has("code")||p.has("error")){
     var r=$("result"),m=$("msg");r.hidden=false;
