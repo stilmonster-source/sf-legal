@@ -73,7 +73,10 @@ export default {
       const r = await fetch(API + "/v2/oauth/token/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form });
       const d = await r.json().catch(() => ({}));
       if (!d.access_token) return json({ error: d.error || "exchange failed", error_description: d.error_description }, 400);
-      return json({ access_token: d.access_token, expires_in: d.expires_in, scope: d.scope });
+      // refresh_token: shown once on the owner's own page so he can paste it straight into the GitHub secret
+      // SF_TT_REFRESH_TOKEN_SF1 (the studio's posting job renews the access token from it). Never stored here.
+      return json({ access_token: d.access_token, expires_in: d.expires_in, scope: d.scope,
+        refresh_token: d.refresh_token, refresh_expires_in: d.refresh_expires_in, client_key: CLIENT_KEY });
     }
 
     const token = body.access_token;

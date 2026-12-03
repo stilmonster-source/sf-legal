@@ -25,6 +25,15 @@ li{margin:4px 0}.ok{color:#0a7a2f}.err{color:#b00020}
 <div class="box" id="result" hidden>
 <h2>2. Result</h2>
 <p id="msg"></p>
+<div id="keybox" class="box" hidden>
+<h3>Key for the studio's posting job</h3>
+<p>Only for the account owner. Click "Copy", then paste it straight into the GitHub secret form
+(<a href="https://github.com/stilmonster-source/mein-claude/settings/secrets/actions/new" target="_blank" rel="noopener">new repository secret</a>,
+Name <code>SF_TT_REFRESH_TOKEN_SF1</code>). Do not paste it anywhere else. After saving, copy a single space to clear the clipboard.
+The key belongs to client key <code id="ck"></code>: the GitHub secret <code>SF_TT_CLIENT_KEY</code> must be the same.</p>
+<input id="rt" type="password" readonly style="width:100%;font:inherit;padding:8px;box-sizing:border-box" aria-label="refresh token">
+<p><button id="copy">Copy</button> <span id="copied"></span> <span id="rtexp"></span></p>
+</div>
 <div id="panel" hidden>
 <h3>Account (user.info.basic, user.info.profile, user.info.stats)</h3>
 <p id="me"></p>
@@ -76,6 +85,11 @@ li{margin:4px 0}.ok{color:#0a7a2f}.err{color:#b00020}
       $("out").textContent=j.ok?("Sent. publish_id: "+j.publish_id+". Check the TikTok app ("+(kind==="/draft"?"inbox draft":"profile, private")+")."):("Not sent. Step: "+j.step+", status: "+j.status+(j.error&&j.error.code?", code: "+j.error.code:"")+(j.error&&j.error.message?", "+j.error.message:""));
     }).catch(function(e){$("out").textContent="Request failed: "+e});
   }
+  $("copy").onclick=function(){
+    var v=$("rt").value;if(!v)return;
+    navigator.clipboard.writeText(v).then(function(){$("copied").textContent="Copied. Paste it only into the GitHub secret field.";},
+      function(){$("rt").type="text";$("rt").select();$("copied").textContent="Press Ctrl+C to copy.";});
+  };
   $("draft").onclick=function(){send("/draft")};
   $("post").onclick=function(){send("/post")};
   var p=new URLSearchParams(location.search);
@@ -92,6 +106,8 @@ li{margin:4px 0}.ok{color:#0a7a2f}.err{color:#b00020}
         .then(function(x){return x.json()}).then(function(j){
           if(!j.access_token){m.className="err";m.textContent="Token exchange failed: "+(j.error_description||j.error||"unknown");return;}
           token=j.access_token;m.textContent="Connected. The access token is kept in memory only, is not displayed and is lost when this page is closed.";
+          if(j.refresh_token){$("rt").value=j.refresh_token;$("ck").textContent=j.client_key||CLIENT_KEY;$("keybox").hidden=false;
+            if(j.refresh_expires_in){$("rtexp").textContent="(valid about "+Math.round(j.refresh_expires_in/86400)+" days)";}}
           $("panel").hidden=false;show();
         }).catch(function(e){m.className="err";m.textContent="Server not reachable: "+e;});
     }
