@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Followlandia Poster</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px;color:#111;background:#fff}
+h1{font-size:28px}button{font:inherit;padding:10px 18px;border:0;border-radius:8px;background:#111;color:#fff;cursor:pointer}
+code{background:#f2f2f2;padding:1px 5px;border-radius:4px}.box{border:1px solid #ddd;border-radius:10px;padding:14px 16px;margin:16px 0}
+li{margin:4px 0}.ok{color:#0a7a2f}.err{color:#b00020}
+</style></head><body>
+<h1>Followlandia Poster</h1>
+<p>Internal tool of the animation studio "Followlandia". It connects the studio's own TikTok account (@followlandia) so the studio can publish its own animated videos and read its own follower count. It is used by the account owner only.</p>
+
+<div class="box" id="connect">
+<h2>1. Connect TikTok (Login Kit)</h2>
+<p>The account owner signs in on TikTok and approves these permissions:</p>
+<ul>
+<li><code>user.info.basic</code>: display name and avatar</li>
+<li><code>user.info.profile</code>: bio and verification status</li>
+<li><code>user.info.stats</code>: follower, following and like counts</li>
+<li><code>video.list</code>: the owner's own public videos</li>
+<li><code>video.publish</code>: post a finished video (Content Posting API, Direct Post)</li>
+<li><code>video.upload</code>: send a video as a draft to the owner's inbox</li>
+</ul>
+<button id="btn">Connect TikTok</button>
+</div>
+
+<div class="box" id="result" hidden>
+<h2>2. Result</h2>
+<p id="msg"></p>
+</div>
+
+<p><a href="index.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></p>
+
+<script>
+(function(){
+  var CLIENT_KEY="sbawbkmqzzpoid7lva";
+  var REDIRECT="https://stilmonster-source.github.io/sf-legal/";
+  var SCOPES="user.info.basic,user.info.profile,user.info.stats,video.list,video.publish,video.upload";
+  function rnd(){var a=new Uint8Array(16);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return ("0"+x.toString(16)).slice(-2)}).join("")}
+  document.getElementById("btn").onclick=function(){
+    var s=rnd();
+    try{sessionStorage.setItem("tt_state",s)}catch(e){}
+    var u="https://www.tiktok.com/v2/auth/authorize/?client_key="+encodeURIComponent(CLIENT_KEY)
+      +"&scope="+encodeURIComponent(SCOPES)+"&response_type=code&redirect_uri="+encodeURIComponent(REDIRECT)
+      +"&state="+s;
+    location.href=u;
+  };
+  var p=new URLSearchParams(location.search);
+  if(p.has("code")||p.has("error")){
+    var r=document.getElementById("result"),m=document.getElementById("msg");
+    r.hidden=false;
+    var saved=null;try{saved=sessionStorage.getItem("tt_state")}catch(e){}
+    if(p.has("error")){m.className="err";m.textContent="TikTok returned: "+p.get("error")+(p.get("error_description")?" ("+p.get("error_description")+")":"");}
+    else if(saved && p.get("state")!==saved){m.className="err";m.textContent="State mismatch. The request was not started from this page.";}
+    else{
+      m.className="ok";
+      m.textContent="Authorized. Permissions granted: "+(p.get("scopes")||SCOPES)+". The one-time authorization code is exchanged for an access token on the studio's own server side and is never shown or stored on this page.";
+    }
+    history.replaceState(null,"",location.pathname);
+  }
+})();
+</script>
+</body></html>
