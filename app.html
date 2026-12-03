@@ -73,7 +73,7 @@ li{margin:4px 0}.ok{color:#0a7a2f}.err{color:#b00020}
   function send(kind){
     $("out").textContent="Sending ...";
     api(kind).then(function(j){
-      $("out").textContent=j.ok?("Sent. publish_id: "+j.publish_id+". Check the TikTok app ("+(kind==="/draft"?"inbox draft":"profile, private")+")."):("Not sent. Step: "+j.step+", status: "+j.status+(j.error&&j.error.message?", "+j.error.message:""));
+      $("out").textContent=j.ok?("Sent. publish_id: "+j.publish_id+". Check the TikTok app ("+(kind==="/draft"?"inbox draft":"profile, private")+")."):("Not sent. Step: "+j.step+", status: "+j.status+(j.error&&j.error.code?", code: "+j.error.code:"")+(j.error&&j.error.message?", "+j.error.message:""));
     }).catch(function(e){$("out").textContent="Request failed: "+e});
   }
   $("draft").onclick=function(){send("/draft")};
